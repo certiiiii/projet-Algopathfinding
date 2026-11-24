@@ -1,3 +1,5 @@
+/*y a des retours a la lignes sur tous les fichiers du main parce que j ai pris de mes fichiers vscode 
+(copier/collé) donc limites des 80 caracteres. ah et j ai fait tout traduire donc si cv pas...*/
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -5,9 +7,30 @@
   
 #define LINE_SIZE 1024
 
+node **make_room(node **array, int needed, int *max)
+{
+    node **bigger;
+    int new_max = *max;
+
+    if (needed <= *max)
+        return array;
+    while (new_max < needed)
+        if (new_max != 0)
+            new_max = new_max * 2;
+        else
+            new_max = 8;
+    bigger = realloc(array, sizeof(node *) * new_max);/*realloc trouvé sur brave*/
+    if (bigger == NULL)
+        return NULL;
+    *max = new_max;
+    return bigger;
+}
+
 int list_add(List *list, node *item)
 {
-    node **bigger
+    node **bigger = make_room((*list).nodes, (*list).count + 2,
+        &(*list).max);
+    
     if (bigger == NULL)
         return 0;
     (*list).nodes = bigger;
@@ -18,12 +41,27 @@ int list_add(List *list, node *item)
 
 int add_neighbor(node *from, node *to)
 {
-    node **bigger
+    node **bigger = make_room((*from).links, (*from).link_count + 1,
+        &(*from).link_max);
+    
     if (bigger == NULL)
         return 0;
     (*from).links = bigger;
     (*from).links[(*from).link_count++] = to;
     return 1;
+}
+
+void clear_list(List *list)
+{
+    node **nodes = list->nodes;
+    int i;
+
+    for (i = 0; i < (*list).count; i++)
+        (*nodes[i]).seen = 0;
+    free(nodes);
+    (*list).nodes = NULL;
+    (*list).count = 0;
+    (*list).max = 0;
 }
 
 int compare_nodes(const void *a, const void *b)
@@ -70,6 +108,17 @@ node *find_role(node **nodes, int role)
             return nodes[i];
     }
     return NULL;
+}
+
+char *trim_line(char *line)
+{
+    size_t length = strlen(line);
+
+    while (length > 0 && strchr(" \t\r\n", line[length - 1]) != NULL)//trouvé sur brave
+        line[--length] = '\0';
+    while (*line != '\0' && strchr(" \t\r\n", *line) != NULL)//"
+        line++;
+    return line;
 }
 
 Error add_node(List *list, State *state, char *line)
@@ -168,3 +217,123 @@ Error read_file(FILE *file, List *list)
     return error;
 }
 
+int count_nodes(node **nodes)
+{
+    int count = 0;
+
+    while (nodes != NULL && nodes[count] != NULL)
+        count++;
+    return count;
+}
+
+int visit_neighbors(List *list, node *current)
+{
+    node **links = current->links;
+    int count = current->link_count;
+    node *next;
+    int i;
+
+    for (i = 0; i < count; i++) {
+        next = links[i];
+        if (!(*next).seen) {
+            if (!list_add(list, next))
+                return 0;
+            (*next).seen = 1;
+            (*next).previous = current;
+        }
+    }
+    return 1;
+}
+
+int explore(node *start, List *list)
+{
+    int position = 0;
+
+    (*start).previous = NULL;
+    if (!list_add(list, start))
+        return 0;
+    (*start).seen = 1;
+    while (position < (*list).count) {
+        if (!visit_neighbors(list, (*list).nodes[position])) {
+            clear_list(list);
+            return 0;
+        }
+        position++;
+    }
+    return 1;
+}
+
+void print_ids(node **nodes, int count)
+{
+    int i;
+
+    for (i = 0; i < count; i++) {
+        if (i > 0)
+            printf(" ");
+        printf("%d", (*nodes[i]).id);
+    }
+    printf("\n");
+}
+
+void display_nodes(node *start)
+{
+    List connected = {NULL, 0, 0};
+
+    if (start == NULL || !explore(start, &connected))
+        return;
+    sort_nodes(&connected);
+    print_ids(connected.nodes, connected.count);
+    clear_list(&connected);
+}
+
+node **get_unconnected_nodes(node **nodes, int size, node *head)
+{
+    List connected = {NULL, 0, 0};
+    List result = {calloc(1, sizeof(node *)), 0, 1};//merci encore brave
+    int ok = result.nodes != NULL && explore(head, &connected);
+    int i;
+
+    for (i = 0; i < size && ok; i++) {
+        if (!(*nodes[i]).seen)
+            ok = list_add(&result, nodes[i]);
+    }
+    clear_list(&connected);
+    if (!ok) {
+        free(result.nodes);
+        return NULL;
+    }
+    return result.nodes;
+}
+
+Error find_path(node *start, node *end)
+{
+    List reached = {NULL, 0, 0};
+    int found;
+
+    if (!explore(end, &reached))
+        return MEMORY_ERROR;
+    found = (*start).seen;
+    clear_list(&reached);
+    if (!found)
+        return NO_PATH;
+    return NO_ERROR;
+}
+
+int count_links(node **nodes, int size)
+{
+    node *current;
+    node *next;
+    int total = 0;
+    int i;
+    int j;
+
+    for (i = 0; i < size; i++) {
+        current = nodes[i];
+        for (j = 0; j < (*current).link_count; j++) {
+            next = (*current).links[j];
+            if ((*current).id <= (*next).id)
+                total++;
+        }
+    }
+    return total;
+}

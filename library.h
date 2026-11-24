@@ -44,18 +44,22 @@ typedef struct {
     int role;
 } State;
 
+node **make_room(node **array, int needed, int *max);
 int list_add(List *list, node *item);
 int add_neighbor(node *from, node *to);
+void clear_list(List *list);
 
 int compare_nodes(const void *a, const void *b);
 void sort_nodes(List *list);
 node *find_node(List *list, int id);
 node *find_role(node **nodes, int role);
 
+char *trim_line(char *line);
 Error add_node(List *list, State *state, char *line);
 Error add_link(List *list, char *line);
 Error read_header(List *list, State *state, char *line);
 Error read_line(List *list, State *state, char *line);
+Error check_file(List *list, State *state);
 Error read_file(FILE *file, List *list);
 
 node **init_node(char *filename);
@@ -64,6 +68,7 @@ node **get_unconnected_nodes(node **nodes, int size, node *head);
 
 int visit_neighbors(List *list, node *current);
 int explore(node *start, List *list);
+Error find_path(node *start, node *end);
 
 int count_nodes(node **nodes);
 int count_links(node **nodes, int size);

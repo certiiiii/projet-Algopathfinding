@@ -90,3 +90,81 @@ Error add_node(List *list, State *state, char *line)
     free(new_node);
     return MEMORY_ERROR;
 }
+
+Error add_link(List *list, char *line)
+{
+    node *first;
+    node *second;
+    int first_id;
+    int second_id;
+
+    if (sscanf(line, "%d - %d", &first_id, &second_id) != 2)
+        return BAD_FILE_FORMAT;
+    first = find_node(list, first_id);
+    second = find_node(list, second_id);
+    if (first == NULL || second == NULL)
+        return BAD_FILE_FORMAT;
+    if (!add_neighbor(first, second))
+        return MEMORY_ERROR;
+    if (first != second && !add_neighbor(second, first))
+        return MEMORY_ERROR;
+    return NO_ERROR;
+}
+
+Error read_header(List *list, State *state, char *line)
+{
+    Section section = state->section;
+
+    if (strcmp(line, "#links") == 0 && section == NODES_SECTION) {
+        (*state).section = LINKS_SECTION;
+        sort_nodes(list);
+        return NO_ERROR;
+    }
+    if (strcmp(line, "#nodes") == 0 && section == NO_SECTION)
+        (*state).section = NODES_SECTION;
+    else if (section == NODES_SECTION && strcmp(line, "#start") == 0)
+        (*state).role = START_NODE;
+    else if (section == NODES_SECTION && strcmp(line, "#end") == 0)
+        (*state).role = END_NODE;
+    else
+        return BAD_FILE_FORMAT;
+    return NO_ERROR;
+}
+
+Error read_line(List *list, State *state, char *line)
+{
+    if (*line == '#')
+        return read_header(list, state, line);
+    if (*line == '\0')
+        return NO_ERROR;
+    if ((*state).section == NODES_SECTION)
+        return add_node(list, state, line);
+    if ((*state).section == LINKS_SECTION)
+        return add_link(list, line);
+    return BAD_FILE_FORMAT;
+}
+
+Error check_file(List *list, State *state)
+{
+    if ((*state).section != LINKS_SECTION)
+        return BAD_FILE_FORMAT;
+    if (find_role((*list).nodes, START_NODE) == NULL)
+        return NO_START_NODE;
+    if (find_role((*list).nodes, END_NODE) == NULL)
+        return NO_END_NODE;
+    return NO_ERROR;
+}
+
+Error read_file(FILE *file, List *list)
+{
+    char text[LINE_SIZE];
+    State state = {NO_SECTION, 0};
+    Error error = NO_ERROR;
+
+    while (error == NO_ERROR && fgets(text, LINE_SIZE, file))
+        error = read_line(list, &state, trim_line(text));
+    if (error == NO_ERROR)
+        error = check_file(list, &state);
+    return error;
+}
+

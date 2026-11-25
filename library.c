@@ -226,6 +226,33 @@ int count_nodes(node **nodes)
     return count;
 }
 
+void free_nodes(node **nodes)
+{
+    for (int i = 0; nodes != NULL && nodes[i] != NULL; i++) {
+        free((*nodes[i]).links);
+        free(nodes[i]);
+    }
+    free(nodes);
+}
+
+node **init_node(char *filename)
+{
+    FILE *file = fopen(filename, "r");
+    List list = {NULL, 0, 0};
+
+    if (file == NULL) {
+        error_code = FILE_NOT_FOUND;
+        return NULL;
+    }
+    error_code = read_file(file, &list);
+    fclose(file);
+    if (error_code != NO_ERROR) {
+        free_nodes(list.nodes);
+        return NULL;
+    }
+    return list.nodes;
+}
+
 int visit_neighbors(List *list, node *current)
 {
     node **links = current->links;

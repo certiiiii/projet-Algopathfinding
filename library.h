@@ -44,7 +44,7 @@ typedef struct {
     int role;
 } State;
 
-extern Error errror;
+extern Error errror_code;
 
 node **make_room(node **array, int needed, int *max);
 int list_add(List *list, node *item);

@@ -10,5 +10,5 @@ $(TARGET): $(SRC) library.h
 
 clean:
 	rm -f $(TARGET)
-
-.PHONY: all clean
+re: clean all
+.PHONY: all clean re

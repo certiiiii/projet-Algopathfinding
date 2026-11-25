@@ -73,5 +73,6 @@ Error find_path(node *start, node *end);
 int count_nodes(node **nodes);
 int count_links(node **nodes, int size);
 void print_ids(node **nodes, int count);
+void free_nodes(node **nodes);
 
 #endif

@@ -1,12 +1,14 @@
 CC = gcc
-CFLAGS = -Wall -I.     
+CFLAGS = -Wall -I.
 TARGET = pathfinding
 SRC = pathfinding.c library.c
 
+all: $(TARGET)
 
-all: 
-    $(CC) $(CFLAGS) $(SRC) -o $(TARGET)
-
+$(TARGET): $(SRC) library.h
+	$(CC) $(CFLAGS) $(SRC) -o $(TARGET)
 
 clean:
-    rm -f $(TARGET)
+	rm -f $(TARGET)
+
+.PHONY: all clean

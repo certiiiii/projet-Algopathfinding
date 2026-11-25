@@ -44,6 +44,8 @@ typedef struct {
     int role;
 } State;
 
+extern Error errror;
+
 node **make_room(node **array, int needed, int *max);
 int list_add(List *list, node *item);
 int add_neighbor(node *from, node *to);

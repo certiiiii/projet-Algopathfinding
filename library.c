@@ -6,6 +6,8 @@
 #include "library.h"
   
 #define LINE_SIZE 1024
+Error error_code = NO_ERROR;
+
 
 node **make_room(node **array, int needed, int *max)
 {
